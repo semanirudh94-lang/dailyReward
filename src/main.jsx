@@ -5,27 +5,34 @@ import './style.css';
 
 const links=[['Overview','⌂'],['Daily tasks','✓'],['Watch & learn','▶'],['Daily quiz','?'],['Daily streak','◷'],['Community','◎'],['Leaderboard','★'],['Wallet','◈'],['OG conversion','⇄'],['History','≡'],['Profile','○']];
 const fmt=n=>n.toLocaleString('en-IN');
+function Landing({onEnter}){return <div className="landing"><header className="landing-header"><div className="landing-brand"><span className="logo">OG</span><strong>OG Rewards</strong></div><button onClick={onEnter}>Open demo <span aria-hidden="true">→</span></button></header><section className="landing-content"><div className="landing-copy"><span className="demo">INTERACTIVE PROTOTYPE</span><h1>Build a little progress every day.</h1><p>Explore quizzes, daily check-ins, sample campaigns and your personal points history in one simple workspace.</p><button onClick={onEnter}>Explore the demo →</button><p className="landing-note">Free to explore. Fictional points only. No registration payment or financial account required.</p></div><div className="landing-preview"><div className="landing-preview-top"><span className="logo">OG</span><span>Activity overview</span><span className="demo">SAMPLE</span></div><div className="landing-balance"><small>Activity points</small><strong>1,250 <span>PTS</span></strong><div className="progress"><span style={{width:'38%'}}/></div><small>Illustrative balance</small></div><div className="landing-preview-grid">{[['✓','Daily check-in'],['?','Daily quiz'],['▶','Sample campaign'],['◈','OG badges']].map(([icon,label])=><div key={label}><span className="task-icon">{icon}</span><strong>{label}</strong></div>)}</div></div></section><section className="landing-features"><article><h2>Complete activities</h2><p>A clear list of demo tasks, with progress and completion state.</p></article><article><h2>Track your points</h2><p>See your history and non-cash OG badge balance.</p></article><article><h2>Explore admin tools</h2><p>Try the local configuration preview with no live account.</p></article></section><footer>OG Rewards • Demo workspace. No real-money payments, trading or withdrawals.</footer></div>}
 function App(){
   const [state,setState]=useState(()=>loadState(localStorage));
   const [page,setPage]=useState('Overview'),[mode,setMode]=useState('member'),[notice,setNotice]=useState(''),[answer,setAnswer]=useState(''),[amount,setAmount]=useState(String(CONVERSION_MINIMUM)),[draft,setDraft]=useState('');
   const [mobile,setMobile]=useState(false);
+  const [entered,setEntered]=useState(()=>sessionStorage.getItem('og-demo-entered')==='yes');
+  const [today,setToday]=useState(()=>dayKey());
+  useEffect(()=>{const timer=setInterval(()=>setToday(dayKey()),30000);return ()=>clearInterval(timer)},[]);
+  function enter(){sessionStorage.setItem('og-demo-entered','yes');setEntered(true)}
+  function exit(){sessionStorage.removeItem('og-demo-entered');setEntered(false);setMode('member');go('Overview')}
   useEffect(()=>{localStorage.setItem('og-demo-v1',JSON.stringify(state))},[state]);
-  const today=dayKey(),done=state.tasks.filter(t=>state.completed[t.id]===today).length;
+  const done=state.tasks.filter(t=>state.completed[t.id]===today).length;
   const nav=mode==='member'?links:[['Admin overview','⌂'],['Campaigns','▶'],['Task settings','✓'],['Activity log','≡']];
   function go(name){setPage(name);setMobile(false);setNotice('')}
-  function finish(id){setState(s=>completeTask(s,id));setNotice('Demo activity completed. Points updated.')}
+  function finish(id){setToday(dayKey());setState(s=>completeTask(s,id));setNotice('Demo activity completed. Points updated.')}
   function switchMode(){setMode(mode==='member'?'admin':'member');go(mode==='member'?'Admin overview':'Overview')}
   function taskCard(t){const complete=state.completed[t.id]===today; return <article className="tile task" key={t.id}><div className="task-icon">{t.type==='quiz'?'?':t.type==='campaign'?'▶':'✓'}</div><div className="task-copy"><h3>{t.name}</h3><p>{t.detail}</p><span className="points">+{t.points} pts</span></div><button disabled={complete} className="small" onClick={()=>t.type==='quiz'?go('Daily quiz'):t.type==='campaign'?go('Watch & learn'):finish(t.id)}>{complete?'Completed':'Start'}</button></article>}
   function history(){return <div className="panel"><h3>Recent activity</h3>{state.history.length===0?<p className="empty">No activities yet. Complete a daily task to begin.</p>:<div className="table-wrap"><table><thead><tr><th>Activity</th><th>Change</th><th>Date</th></tr></thead><tbody>{state.history.map((h,i)=><tr key={i}><td>{h.name}</td><td className="points">{h.amount}</td><td>{h.date}</td></tr>)}</tbody></table></div>}</div>}
   function balance(){return <div className="hero"><div className="eyebrow">Available points</div><div className="balance">{fmt(state.points)} <small>PTS</small></div><div className="progress"><span style={{width:Math.min(100,state.points/CONVERSION_MINIMUM*100)+'%'}}/></div><div className="hero-bottom"><span>{fmt(Math.max(0,CONVERSION_MINIMUM-state.points))} points until conversion</span><button className="secondary" onClick={()=>go('OG conversion')}>View conversion →</button></div></div>}
   const title=page==='Overview'?'Welcome back':page;
+  if(!entered)return <Landing onEnter={enter}/>;
   return <div className="app">
     {mobile&&<button className="overlay" onClick={()=>setMobile(false)} aria-label="Close navigation"/>}
     <aside className={mobile?'sidebar open':'sidebar'}>
       <div className="brand"><span className="logo">OG</span><div>OG Rewards<small>DEMO WORKSPACE</small></div></div>
       <div className="nav-label">{mode==='member'?'MEMBER':'ADMIN PREVIEW'}</div>
       <nav>{nav.map(([name,icon])=><button key={name} className={name===page?'nav active':'nav'} onClick={()=>go(name)}><span aria-hidden="true">{icon}</span>{name}</button>)}</nav>
-      <div className="side-bottom"><button className="nav switch" onClick={switchMode}>⇄ {mode==='member'?'Admin preview':'Member view'}</button><p>Non-cash demo points only</p></div>
+      <div className="side-bottom"><button className="nav switch" onClick={switchMode}>⇄ {mode==='member'?'Admin preview':'Member view'}</button><button className="nav" onClick={exit}>← Landing page</button><p>Non-cash demo points only</p></div>
     </aside>
     <div className="workspace"><header><button className="menu" onClick={()=>setMobile(!mobile)} aria-label="Open navigation">☰</button><span>{mode==='member'?'Member workspace':'Admin workspace'}</span><div className="header-right"><span className="demo">DEMO</span><span className="avatar">O</span></div></header>
       <main><div className="banner">Prototype only — all campaigns and points are fictional. No deposits, cash payouts or live financial services.</div>
