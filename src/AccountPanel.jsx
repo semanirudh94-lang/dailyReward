@@ -3,7 +3,7 @@ import {onAuthStateChanged,createUserWithEmailAndPassword,signInWithEmailAndPass
 import {doc,getDoc,setDoc,serverTimestamp} from 'firebase/firestore';
 import {auth,db,firebaseConfigured} from './firebase.js';
 
-export default function AccountPanel(){
+export default function AccountPanel({onSignedIn}){
   const [user,setUser]=useState(null),[loading,setLoading]=useState(firebaseConfigured),[mode,setMode]=useState('login');
   const [email,setEmail]=useState(''),[password,setPassword]=useState(''),[name,setName]=useState('');
   const [busy,setBusy]=useState(false),[message,setMessage]=useState(''),[profileReady,setProfileReady]=useState(false);
@@ -15,6 +15,7 @@ export default function AccountPanel(){
       const marker=++sequence;
       setUser(current);setLoading(false);setName('');setProfileReady(false);
       if(!current)return;
+      onSignedIn?.();
       try{
         const snapshot=await getDoc(doc(db,'profiles',current.uid));
         if(mounted&&marker===sequence){setName(snapshot.exists()?snapshot.data().displayName||'':(current.displayName||'').slice(0,60));setProfileReady(true);}
