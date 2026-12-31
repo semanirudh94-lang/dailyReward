@@ -1,7 +1,21 @@
 rules_version = '2';
 service cloud.firestore {
  match /databases/{database}/documents {
-  // IMPORTANT: Closed by default. The local prototype has no live data access.
+  function owns(uid) { return request.auth != null && request.auth.uid == uid; }
+  function validProfile() {
+    return request.resource.data.keys().hasOnly(['displayName', 'updatedAt'])
+      && request.resource.data.keys().hasAll(['displayName', 'updatedAt'])
+      && request.resource.data.displayName is string
+      && request.resource.data.displayName.size() <= 60
+      && request.resource.data.updatedAt == request.time;
+  }
+  // IMPORTANT: A user may only read or write their own limited profile.
+  match /profiles/{uid} {
+    allow get: if owns(uid);
+    allow create, update: if owns(uid) && validProfile();
+    allow list, delete: if false;
+  }
+  // All points, roles, campaign and financial records stay closed.
   match /{document=**} { allow read, write: if false; }
  }
 }
