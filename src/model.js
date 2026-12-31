@@ -587,8 +587,8 @@ export const QUIZZES = {
   "quiz10": {
     "question": "Which word is a noun?",
     "answers": [
-      "Run",
-      "Blue",
+      "Quickly",
+      "Very",
       "Book"
     ],
     "correct": "Book"
