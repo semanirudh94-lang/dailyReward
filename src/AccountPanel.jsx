@@ -3,7 +3,7 @@ import {onAuthStateChanged,createUserWithEmailAndPassword,signInWithEmailAndPass
 import {doc,getDoc,setDoc,serverTimestamp} from 'firebase/firestore';
 import {auth,db,firebaseConfigured} from './firebase.js';
 
-export default function AccountPanel({onSignedIn}){
+export default function AccountPanel({onSignedIn,onProfileSaved}){
   const [user,setUser]=useState(null),[loading,setLoading]=useState(firebaseConfigured),[mode,setMode]=useState('login');
   const [email,setEmail]=useState(''),[password,setPassword]=useState(''),[name,setName]=useState('');
   const [busy,setBusy]=useState(false),[message,setMessage]=useState(''),[profileReady,setProfileReady]=useState(false);
@@ -62,7 +62,7 @@ export default function AccountPanel({onSignedIn}){
   async function saveProfile(event){
     event.preventDefault();if(!user||!profileReady||busy)return;
     setBusy(true);setMessage('');
-    try{await setDoc(doc(db,'profiles',user.uid),{displayName:name.trim(),updatedAt:serverTimestamp()});setMessage('Profile saved.');}
+    try{await setDoc(doc(db,'profiles',user.uid),{displayName:name.trim(),updatedAt:serverTimestamp()});setMessage('Profile saved.');onProfileSaved?.();}
     catch{setMessage('Profile could not be saved.');}
     finally{setBusy(false)}
   }
