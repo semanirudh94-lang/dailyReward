@@ -10,3 +10,8 @@ React UI -> local demo state. Firebase Hosting configuration is included, and Fi
 
 ## Important files
 Read ADMIN_GUIDE.md and MAINTENANCE_GUIDE.md.
+
+## Optional Firebase account integration
+Register a Web app in the Firebase Console for the project, enable Email/Password sign-in and create Firestore in production mode. Copy `.env.example` to `.env.local`, fill in the public Web SDK configuration values, and restart Vite. Apply the included Firestore rules to the intended project only after reviewing them. Without configuration, the local demo still works. Firebase stores only authenticated users' limited profiles and never accepts point, role or financial writes from the browser.
+
+The Account panel supports email/password sign-in, signup, password reset and profile display names. The admin preview remains a local mock. Live campaigns, server-side points, payouts and crypto services are not implemented.
