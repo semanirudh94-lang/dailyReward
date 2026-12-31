@@ -594,6 +594,35 @@ export const QUIZZES = {
     "correct": "Book"
   }
 };
+// Local-only sample campaign editing. No external ad URLs or live campaign data.
+function cleanSampleText(value,max) {
+  return typeof value==='string' ? value.trim().slice(0,max) : '';
+}
+export function getDemoAd(state,id) {
+  const base=DEMO_ADS[id];
+  if(!base)return undefined;
+  const edit=state.sampleOverrides?.[id];
+  return {...base,tag:cleanSampleText(edit?.tag,80)||base.tag,copy:cleanSampleText(edit?.copy,240)||base.copy};
+}
+export function updateSampleCampaign(state,id,edit) {
+  if(!INITIAL.tasks.some(t=>t.id===id&&t.type==='ad'))return state;
+  const name=cleanSampleText(edit?.name,80),tag=cleanSampleText(edit?.tag,80),copy=cleanSampleText(edit?.copy,240);
+  if(!name||!tag||!copy)return state;
+  return {...state,tasks:state.tasks.map(t=>t.id===id?{...t,name}:t),sampleOverrides:{...state.sampleOverrides,[id]:{tag,copy}}};
+}
+export function restoreSampleCampaign(state,id) {
+  const task=INITIAL.tasks.find(t=>t.id===id&&t.type==='ad');
+  if(!task)return state;
+  const overrides={...state.sampleOverrides};delete overrides[id];
+  return {...state,tasks:state.tasks.map(t=>t.id===id?{...t,name:task.name}:t),sampleOverrides:overrides};
+}
+export function updateDemoCategory(state,type,points) {
+  if(!['login','ad','quiz'].includes(type)||!Number.isSafeInteger(points)||points<0||points>1000)return state;
+  return {...state,tasks:state.tasks.map(t=>t.type===type?{...t,points}:t)};
+}
+export function restoreDemoSettings(state) {
+  return {...state,tasks:structuredClone(INITIAL.tasks),sampleOverrides:{}};
+}
 export function dayKey(date = new Date()) { return date.toLocaleDateString("en-CA"); }
 export function completeTask(state,id,date=dayKey()) {
   const allowed=INITIAL.tasks.find(t=>t.id===id);
@@ -622,6 +651,12 @@ export function loadState(storage) {
       const old=data.tasks.find(x=>x?.id===t.id);
       return {...t,name:t.type==='ad'&&typeof old?.name==='string'&&old.name!=='Sample campaign'&&old.name.trim()?old.name.slice(0,80):t.name,points:data.rulesVersion===RULES_VERSION&&Number.isSafeInteger(old?.points)&&old.points>=0&&old.points<=1000?old.points:t.points};
     });
-    return {...data,rulesVersion:RULES_VERSION,tasks};
+    const sampleOverrides={};
+    for(const task of INITIAL.tasks.filter(t=>t.type==='ad')){
+      const entry=data.sampleOverrides?.[task.id];
+      const tag=cleanSampleText(entry?.tag,80),copy=cleanSampleText(entry?.copy,240);
+      if(tag&&copy)sampleOverrides[task.id]={tag,copy};
+    }
+    return {...data,rulesVersion:RULES_VERSION,tasks,sampleOverrides};
   }catch{return structuredClone(INITIAL);}
 }
