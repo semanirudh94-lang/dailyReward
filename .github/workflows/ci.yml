@@ -13,3 +13,18 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
+  deploy:
+    needs: checks
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger DailyRewards Vercel deployment
+        env:
+          VERCEL_DEPLOY_HOOK: ${{ secrets.VERCEL_DEPLOY_HOOK }}
+        run: |
+          if [ -z "$VERCEL_DEPLOY_HOOK" ]; then
+            echo "::warning::DailyRewards deploy hook is not configured; skipping deployment."
+            exit 0
+          fi
+          curl --fail --silent --show-error --max-time 30 --output /dev/null --request POST "$VERCEL_DEPLOY_HOOK"
+          echo "DailyRewards deployment requested successfully."
